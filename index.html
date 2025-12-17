@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>NexCare | Medical CRM</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* --- THEME VARIABLES --- */
+:root {
+    --bg-gradient: linear-gradient(135deg, #f0f4f8 0%, #cbd5e1 100%);
+    --glass-bg: rgba(255, 255, 255, 0.85);
+    --glass-border: rgba(255, 255, 255, 0.6);
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --theme-accent: #0ea5e9;
+    
+    /* Pastel Colors */
+    --pastel-blue: #e0f2fe;
+    --pastel-green: #dcfce7;
+    --pastel-yellow: #fef9c3;
+    --pastel-pink: #fce7f3;
+}
+
+body.dark-mode {
+    --bg-gradient: radial-gradient(circle at 10% 20%, #0f172a 0%, #1e1e2e 90%);
+    --glass-bg: rgba(255, 255, 255, 0.03);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --text-main: #ffffff;
+    --text-muted: #94a3b8;
+    --theme-accent: #00f2ff;
+    
+    --pastel-blue: rgba(255,255,255,0.03);
+    --pastel-green: rgba(255,255,255,0.03);
+    --pastel-yellow: rgba(255,255,255,0.03);
+    --pastel-pink: rgba(255,255,255,0.03);
+}
+
+* { box-sizing: border-box; font-family: 'Outfit', sans-serif; outline: none; }
+
+body {
+    margin: 0;
+    background: var(--bg-gradient);
+    height: 100vh;
+    overflow: hidden;
+    color: var(--text-main);
+    display: flex;
+    transition: background 0.5s ease;
+}
+
+/* UTILS */
+.glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+    transition: 0.2s ease;
+}
+.card {
+    border-radius: 20px; padding: 20px; position: relative;
+    display: flex; flex-direction: column;
+    height: 100%; overflow: hidden; 
+}
+.card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+
+/* SIDEBAR */
+.sidebar {
+    width: 70px; height: 100vh; padding: 20px 0;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    border-right: 1px solid var(--glass-border); z-index: 50;
+    background: var(--glass-bg); transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+}
+.sidebar:hover { width: 240px; align-items: flex-start; padding-left: 15px; }
+
+.nav-item, .logo {
+    display: flex; align-items: center; color: var(--text-muted); text-decoration: none;
+    padding: 12px; border-radius: 12px; transition: 0.2s; cursor: pointer; white-space: nowrap;
+    width: 90%; margin: 0 auto; justify-content: center;
+}
+.logo { margin-bottom: 20px; color: var(--theme-accent); font-weight: 700; font-size: 22px; }
+.sidebar:hover .nav-item, .sidebar:hover .logo { justify-content: flex-start; width: 95%; margin: 0; }
+.nav-item:hover, .nav-item.active { color: var(--theme-accent); background: rgba(var(--theme-accent), 0.1); font-weight: 500; }
+.nav-item i, .logo i { font-size: 20px; min-width: 30px; text-align: center; display: flex; justify-content: center; }
+.sidebar span { display: none; opacity: 0; margin-left: 12px; }
+.sidebar:hover span { display: inline-block; opacity: 1; animation: fadeIn 0.4s ease forwards; }
+
+/* MAIN LAYOUT */
+.main { flex: 1; display: flex; flex-direction: column; height: 100vh; }
+
+.topbar {
+    height: 60px; display: flex; justify-content: space-between; align-items: center; padding: 0 25px;
+    border-bottom: 1px solid var(--glass-border); background: var(--glass-bg);
+}
+.search-bar {
+    display: flex; align-items: center; background: rgba(0,0,0,0.03);
+    border-radius: 20px; padding: 8px 15px; width: 280px; border: 1px solid var(--glass-border);
+}
+.search-bar:focus-within { border-color: var(--theme-accent); background: rgba(255,255,255,0.8); }
+.search-bar input { background: transparent; border: none; color: var(--text-main); margin-left: 10px; width: 100%; }
+
+/* DASHBOARD GRID */
+.dashboard-content {
+    padding: 20px;
+    height: calc(100vh - 60px);
+    display: grid;
+    grid-template-rows: 90px 1fr 240px; 
+    gap: 20px;
+    overflow-y: auto; 
+}
+
+/* KPI */
+.kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.kpi-card { flex-direction: row; justify-content: space-between; align-items: center; }
+.kpi-card.blue { background: var(--pastel-blue) !important; border-color: rgba(14, 165, 233, 0.2); }
+.kpi-card.green { background: var(--pastel-green) !important; border-color: rgba(34, 197, 94, 0.2); }
+.kpi-card.yellow { background: var(--pastel-yellow) !important; border-color: rgba(234, 179, 8, 0.2); }
+.kpi-card.pink { background: var(--pastel-pink) !important; border-color: rgba(236, 72, 153, 0.2); }
+.kpi-info h3 { margin: 0; font-size: 13px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px; }
+.kpi-info .value { font-size: 26px; font-weight: 700; margin-top: 5px; color: var(--text-main); }
+.kpi-icon { width: 50px; height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; background: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+
+/* CHARTS */
+.chart-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; min-height: 0; }
+.chart-container { justify-content: flex-start; }
+.chart-header { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; font-weight: 600; align-items: center; flex-shrink: 0; width: 100%; }
+.badge { background: rgba(0,0,0,0.05); padding: 4px 10px; border-radius: 12px; font-size: 10px; color: var(--text-muted); }
+
+/* PIE DETAILS */
+.pie-wrapper { display: flex; flex-direction: column; align-items: center; height: 100%; width: 100%; }
+.pie-canvas { flex: 1; width: 100%; display: flex; justify-content: center; align-items: center; position: relative; max-height: 65%; }
+.legend-list { width: 100%; margin-top: 10px; border-top: 1px solid var(--glass-border); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.legend-item { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+.legend-item div { display: flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* --- BOTTOM ROW --- */
+.bottom-row { 
+    display: grid; 
+    grid-template-columns: 2fr 1.2fr 1fr; /* 3 Columns: Feed | Doctors | Actions */
+    gap: 20px; 
+    height: 100%; 
+    min-height: 0; 
+}
+
+/* FEED */
+.feed-wrapper { flex: 1; overflow-y: auto; padding-right: 5px; margin-top: 10px; min-height: 0; }
+.activity-item { display: flex; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(0,0,0,0.03); font-size: 13px; animation: slideIn 0.3s ease; }
+.activity-item img { width: 36px; height: 36px; border-radius: 50%; margin-right: 12px; object-fit: cover; }
+.activity-details { flex: 1; }
+.dept-tag { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; color: #64748b; }
+
+/* DOCTOR STATUS CARD */
+.status-summary { 
+    display: flex; gap: 5px; margin-bottom: 15px; width: 100%; 
+    background: rgba(0,0,0,0.05); padding: 4px; border-radius: 8px;
+}
+.status-bar { height: 6px; border-radius: 4px; flex: 1; position: relative; transition: width 0.3s ease; }
+.doc-list { overflow-y: auto; flex: 1; padding-right: 5px; }
+.doc-item { 
+    display: flex; align-items: center; padding: 10px; margin-bottom: 8px; 
+    background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border); border-radius: 12px;
+    cursor: pointer; transition: 0.2s;
+}
+.doc-item:hover { background: rgba(255,255,255,0.2); transform: scale(0.98); }
+.doc-img { position: relative; margin-right: 12px; }
+.doc-img img { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; }
+.status-badge { 
+    position: absolute; bottom: -2px; right: -2px; 
+    width: 12px; height: 12px; border-radius: 50%; 
+    border: 2px solid #fff; 
+    transition: 0.3s;
+}
+.status-text { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 12px; margin-left: auto; text-transform: uppercase;}
+
+/* Status Colors */
+.avail { background: #22c55e; color: #fff; box-shadow: 0 0 10px rgba(34, 197, 94, 0.4); animation: pulse 2s infinite; }
+.busy { background: #ef4444; color: #fff; }
+.out { background: #94a3b8; color: #fff; }
+
+.text-avail { color: #22c55e; background: rgba(34, 197, 94, 0.1); }
+.text-busy { color: #ef4444; background: rgba(239, 68, 68, 0.1); }
+.text-out { color: #64748b; background: rgba(100, 116, 139, 0.1); }
+
+/* ACTIONS */
+.action-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 15px; height: 100%; }
+.action-btn { border: 1px solid var(--glass-border); background: rgba(255,255,255,0.5); color: var(--text-main); border-radius: 16px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 13px; transition: 0.2s; font-weight: 500; }
+.action-btn:hover { background: #fff; transform: translateY(-2px); border-color: var(--theme-accent); }
+.action-btn.primary { background: var(--theme-accent); color: #fff; border: none; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 4px; }
+@keyframes slideIn { from{opacity:0; transform:translateX(-10px)} to{opacity:1; transform:translateX(0)} }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); } 70% { box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); } }
+
+/* MODAL */
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 1000; }
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal { width: 380px; background: #fff; padding: 25px; border-radius: 20px; transform: scale(0.9); transition: 0.3s; display:none;}
+.modal-overlay.open .modal { transform: scale(1); display:block; }
+.modal h3 { margin-top:0; display:flex; align-items:center; gap:10px; color:var(--text-main); }
+.modal input, .modal select { width: 100%; padding: 12px; margin: 10px 0; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; color: #0f172a; outline:none; }
+</style>
+</head>
+<body>
+
+<div class="sidebar glass">
+    <div class="logo"><i class="fa-solid fa-dna"></i><span>NexCare</span></div>
+    <a class="nav-item active"><i class="fa fa-chart-pie"></i><span>Dashboard</span></a>
+    <a class="nav-item"><i class="fa fa-calendar-check"></i><span>Appointments</span></a>
+    <a class="nav-item"><i class="fa fa-users"></i><span>Patients</span></a>
+    <a class="nav-item"><i class="fa fa-file-medical"></i><span>Lab Reports</span></a>
+    <a class="nav-item"><i class="fa-solid fa-shield-heart"></i><span>Insurance</span></a>
+    <div style="flex:1"></div>
+    <a class="nav-item" id="theme-btn"><i class="fa-solid fa-moon"></i><span>Theme</span></a>
+</div>
+
+<div class="main">
+    <div class="topbar">
+        <div class="search-bar">
+            <i class="fa fa-search" style="color:var(--text-muted)"></i>
+            <input type="text" id="searchInput" placeholder="Search Doctors, Patients...">
+        </div>
+        <div style="display:flex; align-items:center; gap:20px; font-size:13px;">
+            <div style="position:relative; cursor:pointer" onclick="addFeed('System Alert', 'Server', 'IT')">
+                <i class="fa-regular fa-bell" style="font-size:18px;"></i>
+                <div style="position:absolute; top:-2px; right:-2px; width:8px; height:8px; background:red; border-radius:50%"></div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                <div style="text-align:right"><div style="font-weight:700">Dr. Sharma</div><div style="font-size:10px; color:var(--theme-accent)">Cardiology</div></div>
+                <img src="https://randomuser.me/api/portraits/men/32.jpg" style="width:36px; height:36px; border-radius:50%;">
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-content">
+        
+        <div class="kpi-row">
+            <div class="card glass kpi-card blue">
+                <div class="kpi-info"><h3>Total Patients</h3><div class="value" id="val-pat">0</div></div>
+                <div class="kpi-icon" style="color:#0ea5e9"><i class="fa fa-users"></i></div>
+            </div>
+            <div class="card glass kpi-card green">
+                <div class="kpi-info"><h3>OPD Queue</h3><div class="value" id="val-opd">0</div></div>
+                <div class="kpi-icon" style="color:#16a34a"><i class="fa fa-clipboard-list"></i></div>
+            </div>
+            <div class="card glass kpi-card yellow">
+                <div class="kpi-info"><h3>Revenue</h3><div class="value" id="val-rev">₹0</div></div>
+                <div class="kpi-icon" style="color:#ca8a04"><i class="fa fa-wallet"></i></div>
+            </div>
+            <div class="card glass kpi-card pink">
+                <div class="kpi-info"><h3>Emergencies</h3><div class="value" id="val-emg">0</div></div>
+                <div class="kpi-icon" style="color:#db2777"><i class="fa fa-truck-medical"></i></div>
+            </div>
+        </div>
+
+        <div class="chart-row">
+            <div class="card glass chart-container">
+                <div class="chart-header">
+                    <span><i class="fa fa-arrow-trend-up" style="color:var(--theme-accent); margin-right:8px"></i>Analytics</span>
+                    <div class="badge">Weekly</div>
+                </div>
+                <div style="height: 100%; width: 100%;">
+                    <canvas id="revChart"></canvas>
+                </div>
+            </div>
+            <div class="card glass chart-container">
+                <div class="chart-header">
+                    <span>Bed Occupancy</span>
+                    <div class="badge">Live</div>
+                </div>
+                <div class="pie-wrapper">
+                    <div class="pie-canvas"><canvas id="bedChart"></canvas></div>
+                    <div class="legend-list">
+                        <div class="legend-item"><div><span class="dot" style="background:#3b82f6"></span>General Ward</div><strong id="legend-ward">0</strong></div>
+                        <div class="legend-item"><div><span class="dot" style="background:#22c55e"></span>Private Room</div><strong id="legend-private">0</strong></div>
+                        <div class="legend-item"><div><span class="dot" style="background:#ec4899"></span>ICU</div><strong id="legend-icu">0</strong></div>
+                    </div>
+                </div>
+            </div>
+            <div class="card glass chart-container">
+                <div class="chart-header">
+                    <span>Payment Status</span>
+                    <div class="badge">Real-time</div>
+                </div>
+                <div class="pie-wrapper">
+                    <div class="pie-canvas"><canvas id="payChart"></canvas></div>
+                    <div class="legend-list">
+                        <div class="legend-item"><div><span class="dot" style="background:#22c55e"></span>Cleared</div><strong id="legend-cleared">0</strong></div>
+                        <div class="legend-item"><div><span class="dot" style="background:#ef4444"></span>Due</div><strong id="legend-due">0</strong></div>
+                        <div class="legend-item"><div><span class="dot" style="background:#f97316"></span>Pending</div><strong id="legend-pending">0</strong></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-row">
+            <div class="card glass">
+                <div class="chart-header">
+                    <span><i class="fa fa-history" style="color:var(--text-muted); margin-right:8px"></i>Activities</span> 
+                    <button class="badge" onclick="clearFeed()" style="border:none; cursor:pointer">Clear</button>
+                </div>
+                <div class="feed-wrapper" id="feed">
+                    </div>
+            </div>
+
+            <div class="card glass">
+                <div class="chart-header">
+                    <span><i class="fa-solid fa-user-doctor" style="color:var(--theme-accent); margin-right:8px"></i>On Call</span>
+                    <div class="badge" id="total-docs">Total: 4</div>
+                </div>
+                <div class="status-summary" id="doc-bar-container">
+                    </div>
+                <div class="doc-list" id="doc-list">
+                    </div>
+            </div>
+
+            <div class="action-grid">
+                <button class="action-btn primary" onclick="openActionModal('admit')"><i class="fa fa-plus-circle"></i><span>Admit</span></button>
+                <button class="action-btn" onclick="openActionModal('appt')"><i class="fa fa-calendar-plus" style="color:#16a34a"></i><span>Appt</span></button>
+                <button class="action-btn" onclick="openActionModal('bill')"><i class="fa fa-file-invoice" style="color:#ca8a04"></i><span>Bill</span></button>
+                <button class="action-btn" onclick="addFeed('Lab Results', 'Pathology', 'Lab')"><i class="fa fa-flask" style="color:#db2777"></i><span>Report</span></button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="modal-admit">
+        <h3><i class="fa fa-bed" style="color:var(--theme-accent)"></i> Admit Patient</h3>
+        <input type="text" id="admitName" placeholder="Patient Name">
+        <select id="admitType">
+            <option value="ward">General Ward</option>
+            <option value="private">Private Room</option>
+            <option value="icu">ICU</option>
+        </select>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px">
+            <button class="action-btn" style="padding:10px 20px; height:auto; width:auto;" onclick="closeModal()">Cancel</button>
+            <button class="action-btn primary" style="padding:10px 20px; height:auto; width:auto;" onclick="submitAdmit()">Confirm Admit</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-bill">
+        <h3><i class="fa fa-wallet" style="color:#ca8a04"></i> Generate Bill</h3>
+        <input type="text" id="billName" placeholder="Patient/Payer Name">
+        <input type="number" id="billAmount" placeholder="Amount (₹)">
+        <select id="billStatus">
+            <option value="cleared">Cleared (Paid)</option>
+            <option value="due">Due</option>
+            <option value="pending">Pending</option>
+        </select>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px">
+            <button class="action-btn" style="padding:10px 20px; height:auto; width:auto;" onclick="closeModal()">Cancel</button>
+            <button class="action-btn primary" style="padding:10px 20px; height:auto; width:auto;" onclick="submitBill()">Create Invoice</button>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-appt">
+        <h3><i class="fa fa-calendar-check" style="color:#16a34a"></i> Book Appointment</h3>
+        <input type="text" id="apptName" placeholder="Patient Name">
+        <select id="apptDoc">
+            <option>Dr. Sharma (Cardio)</option>
+            <option>Dr. Anjali (Neuro)</option>
+            <option>Dr. Singh (Ortho)</option>
+        </select>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px">
+            <button class="action-btn" style="padding:10px 20px; height:auto; width:auto;" onclick="closeModal()">Cancel</button>
+            <button class="action-btn primary" style="padding:10px 20px; height:auto; width:auto;" onclick="submitAppt()">Book Slot</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ==========================================
+// 1. DATABASE (LOCAL STORAGE)
+// ==========================================
+const defaultData = {
+    stats: { patients: 12450, opd: 42, revenue: 840000, emergency: 3 },
+    beds: { ward: 45, private: 28, icu: 12 },
+    payments: { cleared: 145, due: 42, pending: 18 },
+    doctors: [
+        { id:1, name: "Dr. Anjali", dept: "Cardio", status: "avail", img: "women/44.jpg" },
+        { id:2, name: "Dr. Roy", dept: "Neuro", status: "busy", img: "men/33.jpg" },
+        { id:3, name: "Dr. Singh", dept: "Ortho", status: "busy", img: "women/12.jpg" },
+        { id:4, name: "Dr. Mehra", dept: "General", status: "out", img: "men/85.jpg" }
+    ],
+    feed: []
+};
+
+// Load or Init
+let db = JSON.parse(localStorage.getItem('nexcare_db')) || defaultData;
+if(db.feed.length === 0) {
+    // Init some fake feed data if empty
+    db.feed.push({text:"System Initialized", user:"Admin", dept:"IT", time:"09:00 AM", color:"#64748b", img:"lego/2.jpg"});
+}
+
+function saveDB() {
+    localStorage.setItem('nexcare_db', JSON.stringify(db));
+    renderAll();
+}
+
+// ==========================================
+// 2. RENDERING ENGINE
+// ==========================================
+function renderAll() {
+    // KPI
+    document.getElementById('val-pat').innerText = db.stats.patients.toLocaleString();
+    document.getElementById('val-opd').innerText = db.stats.opd;
+    document.getElementById('val-rev').innerText = "₹" + (db.stats.revenue/100000).toFixed(1) + "L";
+    document.getElementById('val-emg').innerText = db.stats.emergency;
+
+    // Charts Update
+    bedChart.data.datasets[0].data = [db.beds.ward, db.beds.private, db.beds.icu];
+    bedChart.update();
+    document.getElementById('legend-ward').innerText = db.beds.ward;
+    document.getElementById('legend-private').innerText = db.beds.private;
+    document.getElementById('legend-icu').innerText = db.beds.icu;
+
+    payChart.data.datasets[0].data = [db.payments.cleared, db.payments.due, db.payments.pending];
+    payChart.update();
+    document.getElementById('legend-cleared').innerText = db.payments.cleared;
+    document.getElementById('legend-due').innerText = db.payments.due;
+    document.getElementById('legend-pending').innerText = db.payments.pending;
+
+    // Doctor List
+    renderDoctors();
+    
+    // Feed
+    renderFeed();
+}
+
+function renderDoctors() {
+    const list = document.getElementById('doc-list');
+    const bar = document.getElementById('doc-bar-container');
+    const filter = document.getElementById('searchInput').value.toLowerCase();
+    
+    list.innerHTML = "";
+    bar.innerHTML = "";
+
+    let counts = { avail: 0, busy: 0, out: 0 };
+    let filteredDocs = db.doctors.filter(d => d.name.toLowerCase().includes(filter) || d.dept.toLowerCase().includes(filter));
+
+    filteredDocs.forEach(d => {
+        counts[d.status]++;
+        const div = document.createElement('div');
+        div.className = 'doc-item';
+        div.onclick = () => toggleDocStatus(d.id); // Click to toggle
+        
+        let statusClass = d.status; 
+        let statusLabel = d.status === 'avail' ? 'Available' : d.status === 'busy' ? 'Busy' : 'Off Duty';
+
+        div.innerHTML = `
+            <div class="doc-img">
+                <img src="https://randomuser.me/api/portraits/${d.img}">
+                <div class="status-badge ${statusClass}"></div>
+            </div>
+            <div>
+                <div style="font-weight:600; font-size:13px">${d.name}</div>
+                <div style="font-size:11px; color:var(--text-muted)">${d.dept}</div>
+            </div>
+            <div class="status-text text-${statusClass}">${statusLabel}</div>
+        `;
+        list.appendChild(div);
+    });
+
+    // Update Top Bar Ratio
+    const total = filteredDocs.length;
+    if (total > 0) {
+        if(counts.avail) bar.innerHTML += `<div class="status-bar" style="background:#22c55e; flex:${counts.avail}"></div>`;
+        if(counts.busy) bar.innerHTML += `<div class="status-bar" style="background:#ef4444; flex:${counts.busy}"></div>`;
+        if(counts.out) bar.innerHTML += `<div class="status-bar" style="background:#94a3b8; flex:${counts.out}"></div>`;
+    }
+    document.getElementById('total-docs').innerText = `Total: ${total}`;
+}
+
+function renderFeed() {
+    const container = document.getElementById('feed');
+    const filter = document.getElementById('searchInput').value.toLowerCase();
+    container.innerHTML = "";
+
+    // Show last 20
+    db.feed.filter(f => f.text.toLowerCase().includes(filter) || f.user.toLowerCase().includes(filter))
+           .slice(0, 20).forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'activity-item';
+        div.innerHTML = `
+            <img src="https://randomuser.me/api/portraits/${item.img}">
+            <div class="activity-details">
+                <div class="activity-title">${item.text}</div>
+                <div class="activity-sub"><span class="dept-tag">${item.dept}</span><span>${item.user}</span></div>
+            </div>
+            <div style="text-align:right">
+                <div style="font-size:11px; font-weight:600; color:var(--text-main)">${item.time}</div>
+                <div style="display:flex; justify-content:flex-end; margin-top:4px"><div class="status-dot" style="background:${item.color}"></div></div>
+            </div>
+        `;
+        container.appendChild(div);
+    });
+}
+
+// ==========================================
+// 3. LOGIC FUNCTIONS
+// ==========================================
+
+function addFeed(text, user, dept, color, img) {
+    const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+    const finalImg = img || `men/${Math.floor(Math.random()*90)}.jpg`;
+    const finalColor = color || (text.includes('Bill') ? '#eab308' : text.includes('Admit') ? '#ec4899' : '#22c55e');
+    
+    db.feed.unshift({ text, user, dept, time, color: finalColor, img: finalImg });
+    if(db.feed.length > 50) db.feed.pop(); // Keep limit
+    saveDB();
+}
+
+function toggleDocStatus(id) {
+    const doc = db.doctors.find(d => d.id === id);
+    if(doc.status === 'avail') doc.status = 'busy';
+    else if(doc.status === 'busy') doc.status = 'out';
+    else doc.status = 'avail';
+    
+    addFeed(`Status Change: ${doc.name}`, "System", "HR", "#64748b", doc.img);
+    saveDB();
+}
+
+// Search Listener
+document.getElementById('searchInput').addEventListener('keyup', renderAll);
+
+// ==========================================
+// 4. ACTION MODALS
+// ==========================================
+function openActionModal(type) {
+    document.getElementById('modalOverlay').classList.add('open');
+    document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+    document.getElementById('modal-'+type).style.display = 'block';
+}
+
+function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+}
+
+function submitAdmit() {
+    const name = document.getElementById('admitName').value;
+    const type = document.getElementById('admitType').value;
+    if(name) {
+        db.stats.patients++;
+        if(db.beds[type] > 0) db.beds[type]--; // Reduce available bed
+        
+        addFeed(`Admitted: ${name}`, "Reception", type.toUpperCase(), "#ec4899");
+        closeModal();
+        document.getElementById('admitName').value = "";
+        saveDB();
+    }
+}
+
+function submitBill() {
+    const name = document.getElementById('billName').value;
+    const amount = parseInt(document.getElementById('billAmount').value);
+    const status = document.getElementById('billStatus').value;
+
+    if(name && amount) {
+        db.stats.revenue += amount;
+        db.payments[status]++; // Increase count in pie chart
+        
+        addFeed(`Invoice: ₹${amount}`, "Billing", status.toUpperCase(), "#ca8a04");
+        closeModal();
+        document.getElementById('billName').value = "";
+        document.getElementById('billAmount').value = "";
+        saveDB();
+    }
+}
+
+function submitAppt() {
+    const name = document.getElementById('apptName').value;
+    const doc = document.getElementById('apptDoc').value;
+    if(name) {
+        db.stats.opd++;
+        addFeed(`Appt: ${name}`, "Online", doc.split(' ')[1], "#16a34a");
+        closeModal();
+        document.getElementById('apptName').value = "";
+        saveDB();
+    }
+}
+
+function clearFeed() {
+    if(confirm("Clear all activity logs?")) {
+        db.feed = [];
+        saveDB();
+    }
+}
+
+// ==========================================
+// 5. CHARTS INIT
+// ==========================================
+const bedCtx = document.getElementById('bedChart').getContext('2d');
+const payCtx = document.getElementById('payChart').getContext('2d');
+const revCtx = document.getElementById('revChart').getContext('2d');
+
+let gradient = revCtx.createLinearGradient(0, 0, 0, 300);
+gradient.addColorStop(0, 'rgba(14, 165, 233, 0.3)');
+gradient.addColorStop(1, 'rgba(14, 165, 233, 0.0)');
+
+const revChart = new Chart(revCtx, {
+    type: 'line',
+    data: {
+        labels: ['M','T','W','T','F','S','S'],
+        datasets: [{
+            label: 'Visits', data: [15, 22, 18, 30, 25, 40, 55], // Static for now, hard to persist array in this simple DB
+            borderColor: '#0ea5e9', backgroundColor: gradient,
+            fill: true, tension: 0.4, pointRadius: 3
+        }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: false }, scales: { x:{grid:{display:false}}, y:{grid:{color:'rgba(0,0,0,0.05)'}} } }
+});
+
+const pieConfig = {
+    type: 'doughnut',
+    options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: false } }
+};
+
+const bedChart = new Chart(bedCtx, {
+    ...pieConfig,
+    data: {
+        labels: ['Ward', 'Private', 'ICU'],
+        datasets: [{ data: [0,0,0], backgroundColor: ['#3b82f6', '#22c55e', '#ec4899'], borderWidth: 0 }]
+    }
+});
+
+const payChart = new Chart(payCtx, {
+    ...pieConfig,
+    data: {
+        labels: ['Cleared', 'Due', 'Pending'],
+        datasets: [{ data: [0,0,0], backgroundColor: ['#22c55e', '#ef4444', '#f97316'], borderWidth: 0 }]
+    }
+});
+
+// Theme Logic
+const toggle = document.getElementById('theme-btn');
+let isLight = true;
+toggle.addEventListener('click', () => {
+    isLight = !isLight;
+    document.body.classList.toggle('dark-mode', !isLight);
+    toggle.querySelector('i').className = isLight ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+    // Update chart colors
+    const color = isLight ? '#0ea5e9' : '#00f2ff';
+    revChart.data.datasets[0].borderColor = color;
+    revChart.update();
+});
+
+// START
+renderAll();
+
+</script>
+</body>
+</html>
